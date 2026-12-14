@@ -1,0 +1,65 @@
+:root {
+  --bg: #fafaf8; --fg: #1d1d1b; --muted: #6b6b66; --line: #e3e2dc; --card: #fff;
+  --slide: #3f8f5a; --embedded: #d08a12; --video: #c0392b; --speaker: #8e44ad; --accent: #24508f;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--accent); }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+.muted { color: var(--muted); }
+header { border-bottom: 1px solid var(--line); background: var(--card); position: sticky; top: 0; z-index: 5; }
+.head { display: flex; align-items: baseline; gap: 16px; padding-top: 14px; padding-bottom: 14px; }
+.brand { font-weight: 650; font-size: 18px; color: var(--fg); text-decoration: none; }
+.sheet-link { margin-left: auto; }
+main { padding-top: 18px; padding-bottom: 40px; }
+footer { font-size: 13px; padding-bottom: 30px; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.filters input, .filters select, .filters button {
+  font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+.filters input[type=search] { flex: 1 1 260px; }
+.filters select[name=session] { max-width: 320px; }
+
+table.papers { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); }
+.papers th, .papers td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.papers th { font-size: 13px; color: var(--muted); font-weight: 600; background: #f3f2ee; }
+.papers tbody tr { cursor: pointer; }
+.papers tbody tr:hover { background: #f5f7fb; }
+.papers .num { text-align: right; white-space: nowrap; }
+.papers .title { font-weight: 600; }
+.papers .authors { font-size: 13px; color: var(--muted); }
+.papers td.session { font-size: 13px; max-width: 260px; }
+
+.badge { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--line); white-space: nowrap; }
+.badge.yes { background: #fde8e6; border-color: #f2b8b2; }
+.badge.verified { background: #e6f2ea; border-color: #b6d9c1; }
+.badge.missing { color: var(--muted); }
+
+.back { display: inline-block; margin-bottom: 12px; }
+.paper-head h1 { font-size: 22px; margin: 0 0 4px; }
+.paper-head .authors { color: var(--muted); margin-bottom: 8px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; margin-bottom: 10px; }
+.note { background: #fff8e1; border: 1px solid #f0dfa3; padding: 8px 10px; border-radius: 6px; margin: 8px 0; }
+
+.timeline { display: flex; height: 16px; border-radius: 4px; overflow: hidden; border: 1px solid var(--line); margin: 14px 0 6px; background: #eee; }
+.timeline span { display: block; height: 100%; }
+.legend { display: flex; gap: 14px; font-size: 13px; color: var(--muted); margin-bottom: 16px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.t-s { background: var(--slide); } .t-e { background: var(--embedded); }
+.t-v { background: var(--video); } .t-p { background: var(--speaker); }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.tile .frame { aspect-ratio: 16 / 9; background: #f0efea; display: flex; align-items: center; justify-content: center; }
+.tile img { width: 100%; height: 100%; object-fit: contain; display: block; cursor: zoom-in; }
+.tile .placeholder { color: #fff; font-weight: 600; text-align: center; padding: 10px; }
+.tile .cap { display: flex; gap: 8px; align-items: center; padding: 6px 8px; font-size: 13px; border-top: 1px solid var(--line); }
+.tile .cap .n { font-weight: 650; }
+.tile .cap .dot { width: 9px; height: 9px; border-radius: 2px; flex: none; }
+.tile .cap .t { color: var(--muted); margin-left: auto; white-space: nowrap; }
+.tile .ann { padding: 0 8px 6px; font-size: 12px; color: var(--muted); }
+.tile .ann b { color: var(--fg); font-weight: 600; }
+
+.lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.88); display: flex; align-items: center; justify-content: center; z-index: 20; cursor: zoom-out; }
+.lightbox img { max-width: 96vw; max-height: 92vh; }

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CHI 2021 talk slides</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="wrap head">
+      <a class="brand" href="#">CHI 2021 talk slides</a>
+      <span id="summary" class="muted"></span>
+      <a id="sheet-link" class="sheet-link" target="_blank" rel="noopener" hidden>Annotation sheet</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="list-view">
+      <form id="filters" class="filters" autocomplete="off">
+        <input type="search" name="q" placeholder="Search title or authors">
+        <select name="session"><option value="">All sessions</option></select>
+        <select name="status">
+          <option value="">Any status</option>
+          <option value="scanned">Scanned</option>
+          <option value="downloaded">Downloaded, not scanned</option>
+          <option value="missing">Not downloaded yet</option>
+        </select>
+        <select name="demo">
+          <option value="">Demo video: any</option>
+          <option value="yes">With demo video</option>
+          <option value="no">Without demo video</option>
+        </select>
+        <select name="speaker">
+          <option value="">Full-frame speaker: any</option>
+          <option value="yes">With full-frame speaker</option>
+          <option value="no">Without</option>
+        </select>
+        <select name="embedded">
+          <option value="">Embedded video: any</option>
+          <option value="yes">With embedded video</option>
+          <option value="no">Without</option>
+        </select>
+        <select name="inset">
+          <option value="">Speaker inset: any</option>
+          <option value="yes">With inset</option>
+          <option value="no">Without inset</option>
+        </select>
+        <select name="checked">
+          <option value="">Checked: any</option>
+          <option value="checked">Checked</option>
+          <option value="to_check">To check</option>
+        </select>
+        <select name="sort">
+          <option value="session">Sort by session</option>
+          <option value="title">Sort by title</option>
+          <option value="slides">Sort by number of slides</option>
+          <option value="excluded">Sort by share excluded</option>
+        </select>
+        <button type="reset">Reset</button>
+      </form>
+      <p id="count" class="muted"></p>
+      <table class="papers">
+        <thead>
+          <tr><th>Paper</th><th>Session</th><th class="num">Slides</th><th>Demo</th><th class="num">Excluded</th><th>Status</th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </section>
+
+    <section id="paper-view" hidden></section>
+  </main>
+
+  <footer class="wrap muted">
+    Paper metadata from the CHI 2021 program published by ACM SIGCHI under
+    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.
+    Slides are frames of the presentation videos and remain the property of their authors.
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
