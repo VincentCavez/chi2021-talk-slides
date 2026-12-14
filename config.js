@@ -4,5 +4,6 @@
 window.CONFIG = {
   SHEET_ID: "1cx8YKsusj3PcXT6AM8Zgde7s5yzIleN9BCTNWIpYWEA",
   SHEET_TABS: { papers: "papers_notes", segments: "segments_notes", driveIds: "drive_ids" },
-  IMAGE_WIDTH: 1600,
+  IMAGE_WIDTH: 1600,  // enlarged view
+  THUMB_WIDTH: 320,   // thumbnails in the grid
 };

@@ -135,8 +135,8 @@
   }
 
   // ---------- paper view ----------
-  function imageURL(id) { return `https://lh3.googleusercontent.com/d/${id}=w${C.IMAGE_WIDTH}`; }
-  function fallbackURL(id) { return `https://drive.google.com/thumbnail?id=${id}&sz=w${C.IMAGE_WIDTH}`; }
+  function imageURL(id, w = C.IMAGE_WIDTH) { return `https://lh3.googleusercontent.com/d/${id}=w${w}`; }
+  function fallbackURL(id, w = C.IMAGE_WIDTH) { return `https://drive.google.com/thumbnail?id=${id}&sz=w${w}`; }
   function videoAt(p, t) { return `${p.video}${p.video.includes("?") ? "&" : "?"}t=${Math.floor(t)}s`; }
 
   function renderPaper(id) {
@@ -153,11 +153,11 @@
       if ("se".includes(t)) {
         const did = state.driveIds[`${p.id}_${pad3(seg)}.png`];
         frame = did
-          ? `<img loading="lazy" alt="Slide ${seg}" src="${imageURL(did)}" data-full="${imageURL(did)}" onerror="this.onerror=null;this.src='${fallbackURL(did)}'">`
+          ? `<img loading="lazy" alt="Slide ${seg}" src="${imageURL(did, C.THUMB_WIDTH)}" data-full="${imageURL(did)}" onerror="this.onerror=null;this.src='${fallbackURL(did, C.THUMB_WIDTH)}'">`
           : `<span class="muted">image not on Drive yet</span>`;
       } else {
         frame = `<a class="placeholder t-${t}" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;text-decoration:none"
-          href="${videoAt(p, a)}" target="_blank" rel="noopener">${TYPE[t].label}<br>${mmss(a)}–${mmss(b)} · watch</a>`;
+          href="${videoAt(p, a)}" target="_blank" rel="noopener">${TYPE[t].label}</a>`;
       }
       const ann = [
         sn.verified_type ? `verified: <b>${esc(sn.verified_type)}</b> (auto: ${TYPE[auto].name})` : "",
@@ -166,7 +166,7 @@
       ].filter(Boolean).join(" · ");
       return `<div class="tile">
         <div class="frame">${frame}</div>
-        <div class="cap"><span class="dot t-${t}"></span><span class="n">${seg}</span><span>${TYPE[t].label}</span>
+        <div class="cap" title="${TYPE[t].label}"><span class="dot t-${t}"></span><span class="n">${seg}</span><span class="label">${TYPE[t].label}</span>
           <a class="t" href="${videoAt(p, a)}" target="_blank" rel="noopener">${mmss(a)}–${mmss(b)}</a></div>
         ${ann ? `<div class="ann">${ann}</div>` : ""}
       </div>`;
@@ -219,7 +219,7 @@
     if (img) {
       const box = document.createElement("div");
       box.className = "lightbox";
-      box.innerHTML = `<img src="${img.currentSrc || img.src}" alt="">`;
+      box.innerHTML = `<img src="${img.dataset.full || img.src}" alt="">`;
       box.addEventListener("click", () => box.remove());
       document.body.append(box);
     }
