@@ -80,7 +80,6 @@
     if (v === "yes" || v === "no") return { value: v === "yes", verified: true };
     return { value: p.scanned ? typesOf(p).has("v") : null, verified: false };
   }
-  const status = (p) => (p.scanned ? "scanned" : p.downloaded ? "downloaded" : "missing");
   const checked = (p) => ((state.paperNotes[p.id] || {}).status === "checked" ? "checked" : "to_check");
   const slideCount = (p) => (state.segments[p.id] || []).filter(([seg, t]) => "se".includes(segType(p.id, seg, t))).length;
 
@@ -99,7 +98,6 @@
     let rows = state.papers.filter((p) => {
       if (q && !(`${p.title} ${p.authors}`.toLowerCase().includes(q))) return false;
       if (f.session && p.session !== f.session) return false;
-      if (f.status && status(p) !== f.status) return false;
       if (f.checked && checked(p) !== f.checked) return false;
       const scanned = p.scanned;
       if ((f.demo || f.speaker || f.embedded || f.inset) && !scanned) return false;
@@ -122,14 +120,18 @@
       const d = hasDemo(p);
       const demo = d.value === null ? "" :
         `<span class="badge ${d.value ? "yes" : ""} ${d.verified ? "verified" : ""}" title="${d.verified ? "verified" : "automatic"}">${d.value ? "yes" : "no"}${d.verified ? " ✓" : ""}</span>`;
-      const st = { scanned: "scanned", downloaded: "downloaded", missing: "not downloaded" }[status(p)];
+      const types = typesOf(p);
+      const flag = (has) => (p.scanned ? `<span class="badge ${has ? "yes" : ""}">${has ? "yes" : "no"}</span>` : "");
       return `<tr data-id="${p.id}">
         <td><div class="title">${esc(p.title)}</div><div class="authors">${esc(p.authors)}</div></td>
         <td class="session">${esc(p.session)}</td>
         <td class="num">${p.scanned ? slideCount(p) : ""}</td>
         <td>${demo}</td>
+        <td>${flag(types.has("p"))}</td>
+        <td>${flag(types.has("e"))}</td>
+        <td>${flag(!!p.inset)}</td>
         <td class="num">${p.excluded == null ? "" : Math.round(p.excluded * 100) + "%"}</td>
-        <td><span class="badge ${status(p) === "missing" ? "missing" : ""}">${st}</span>${checked(p) === "checked" ? ' <span class="badge verified">checked</span>' : ""}</td>
+        <td>${checked(p) === "checked" ? '<span class="badge verified">checked</span>' : '<span class="badge missing">to check</span>'}</td>
       </tr>`;
     }).join("");
   }

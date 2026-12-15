@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CHI 2021 talk slides</title>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <header>
@@ -20,12 +20,6 @@
       <form id="filters" class="filters" autocomplete="off">
         <input type="search" name="q" placeholder="Search title or authors">
         <select name="session"><option value="">All sessions</option></select>
-        <select name="status">
-          <option value="">Any status</option>
-          <option value="scanned">Scanned</option>
-          <option value="downloaded">Downloaded, not scanned</option>
-          <option value="missing">Not downloaded yet</option>
-        </select>
         <select name="demo">
           <option value="">Demo video: any</option>
           <option value="yes">With demo video</option>
@@ -62,7 +56,7 @@
       <p id="count" class="muted"></p>
       <table class="papers">
         <thead>
-          <tr><th>Paper</th><th>Session</th><th class="num">Slides</th><th>Demo</th><th class="num">Excluded</th><th>Status</th></tr>
+          <tr><th>Paper</th><th>Session</th><th class="num">Slides</th><th>Demo</th><th>Full-frame speaker</th><th>Embedded video</th><th>Inset</th><th class="num">Excluded</th><th>Checked</th></tr>
         </thead>
         <tbody id="rows"></tbody>
       </table>
@@ -77,7 +71,7 @@
     Slides are frames of the presentation videos and remain the property of their authors.
   </footer>
 
-  <script src="config.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="config.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
