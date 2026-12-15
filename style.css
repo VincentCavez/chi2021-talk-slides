@@ -2,6 +2,9 @@
   --bg: #fafaf8; --fg: #1d1d1b; --muted: #6b6b66; --line: #e3e2dc; --card: #fff;
   /* segment types: colour-blind-safe set (min. CIELAB distance 38 under protan, deutan and tritan simulation) */
   --slide: #56B4E9; --embedded: #E69F00; --video: #882255; --speaker: #332288; --accent: #24508f;
+  /* added types: snapshot and transition keep min. CIELAB distance 26 under the same simulations;
+     partial slide and duplicate reuse the slide colour with two different hatchings */
+  --snapshot: #228833; --transition: #BBBBBB; --issue-bg: #fff3cd; --issue-line: #c99a00; --issue-fg: #5c4400;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg);
@@ -54,6 +57,23 @@ table.papers { width: 100%; border-collapse: collapse; background: var(--card); 
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 .t-s { background: var(--slide); } .t-e { background: var(--embedded); }
 .t-v { background: var(--video); } .t-p { background: var(--speaker); }
+.t-a { background: repeating-linear-gradient(45deg, var(--slide) 0 3px, #fff 3px 5px); }
+.t-d { background: repeating-linear-gradient(-45deg, var(--slide) 0 3px, #1d1d1b 3px 4.5px); }
+.t-t { background: var(--transition); } .t-n { background: var(--snapshot); }
+.placeholder.t-s, .placeholder.t-e, .placeholder.t-a, .placeholder.t-d, .placeholder.t-t { color: var(--fg) !important; }
+
+.issue-row { position: relative; margin: 3px 0 2px; }
+.issue-tag { position: absolute; top: 0; white-space: nowrap; font-size: 10.5px; line-height: 15px; padding: 0 5px; border-radius: 3px;
+  background: var(--issue-bg); border: 1px solid var(--issue-line); color: var(--issue-fg); cursor: pointer; }
+.issue-tag.hl { background: var(--fg); border-color: var(--fg); color: #fff; }
+.tile.has-issue { border-color: var(--issue-line); }
+.issue-inline { color: var(--issue-fg); font-weight: 600; }
+.legend .issue-toggle { margin-left: auto; color: var(--fg); cursor: pointer; }
+.only-issues .tile:not(.has-issue) { display: none; }
+.only-issues .timeline span:not(.has-issue) { opacity: .2; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.tag { font-size: 11.5px; padding: 0 6px; border-radius: 3px; background: #eceae4; border: 1px solid #d6d3ca; white-space: nowrap; }
+.tag.issue { background: var(--issue-bg); border-color: var(--issue-line); color: var(--issue-fg); }
 
 .grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
 @media (max-width: 1100px) { .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }

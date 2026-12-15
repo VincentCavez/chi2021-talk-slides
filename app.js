@@ -6,7 +6,12 @@
     e: { name: "slide_embedded_video", label: "Slide with embedded video" },
     v: { name: "full_frame_video", label: "Full-frame video" },
     p: { name: "full_frame_speaker", label: "Full-frame speaker" },
+    a: { name: "partial_slide", label: "Partial slide" },
+    d: { name: "duplicate", label: "Duplicate" },
+    t: { name: "transition", label: "Transition" },
+    n: { name: "snapshot", label: "Snapshot" },
   };
+  const issuesOf = (n) => (n && n.issue ? n.issue.split(/[;,]/).map((x) => x.trim()).filter(Boolean) : []);
   const CODE = Object.fromEntries(Object.entries(TYPE).map(([k, v]) => [v.name, k]));
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -59,7 +64,7 @@
       ]);
       if (pn.status === "fulfilled") pn.value.forEach((r) => { if (r.content_id) state.paperNotes[intId(r.content_id)] = r; });
       if (sn.status === "fulfilled") sn.value.forEach((r) => {
-        if (r.content_id && (r.verified_type || r.role || r.note)) state.segNotes[`${intId(r.content_id)}_${intId(r.segment)}`] = r;
+        if (r.content_id && (r.verified_type || r.role || r.note || r.issue)) state.segNotes[`${intId(r.content_id)}_${intId(r.segment)}`] = r;
       });
       if (ids.status === "fulfilled") ids.value.forEach((r) => { if (r.name && r.id) state.driveIds[r.name] = r.id; });
       [pn, sn, ids].filter((x) => x.status === "rejected").forEach((x) => console.warn("Sheet not read:", x.reason));
@@ -80,6 +85,12 @@
     if (v === "yes" || v === "no") return { value: v === "yes", verified: true };
     return { value: p.scanned ? typesOf(p).has("v") : null, verified: false };
   }
+  function blackBorder(p) {
+    const v = (state.paperNotes[p.id] || {}).black_border_verified;
+    if (v === "yes" || v === "no") return { value: v === "yes", verified: true };
+    return { value: p.black_border ?? null, verified: false };
+  }
+  const issueSegs = (p) => (state.segments[p.id] || []).filter(([seg]) => issuesOf(state.segNotes[`${p.id}_${seg}`]).length);
   const checked = (p) => ((state.paperNotes[p.id] || {}).status === "checked" ? "checked" : "to_check");
   const slideCount = (p) => (state.segments[p.id] || []).filter(([seg, t]) => "se".includes(segType(p.id, seg, t))).length;
 
@@ -90,6 +101,15 @@
   }
 
   function filters() { return Object.fromEntries(new FormData($("#filters"))); }
+
+  function tags(p) {
+    const out = [];
+    const b = blackBorder(p);
+    if (b.value) out.push(`<span class="tag" title="${b.verified ? "verified" : "automatic"}">black border${b.verified ? " ✓" : ""}</span>`);
+    const n = issueSegs(p).length;
+    if (n) out.push(`<span class="tag issue">${n} segment${n > 1 ? "s" : ""} with an issue</span>`);
+    return out.length ? `<div class="tags">${out.join("")}</div>` : "";
+  }
 
   function renderList() {
     const f = filters();
@@ -106,6 +126,8 @@
       if (!yn(f.speaker, types.has("p"))) return false;
       if (!yn(f.embedded, types.has("e"))) return false;
       if (!yn(f.inset, p.inset)) return false;
+      if (!yn(f.issues, issueSegs(p).length > 0)) return false;
+      if (!yn(f.border, !!blackBorder(p).value)) return false;
       return true;
     });
     const by = {
@@ -123,7 +145,7 @@
       const types = typesOf(p);
       const flag = (has) => (p.scanned ? `<span class="badge ${has ? "yes" : ""}">${has ? "yes" : "no"}</span>` : "");
       return `<tr data-id="${p.id}">
-        <td><div class="title">${esc(p.title)}</div><div class="authors">${esc(p.authors)}</div></td>
+        <td><div class="title">${esc(p.title)}</div><div class="authors">${esc(p.authors)}</div>${tags(p)}</td>
         <td class="session">${esc(p.session)}</td>
         <td class="num">${p.scanned ? slideCount(p) : ""}</td>
         <td>${demo}</td>
@@ -181,6 +203,7 @@
   function renderPaper(id) {
     const p = state.papers.find((x) => x.id === id);
     const view = $("#paper-view");
+    view.classList.remove("only-issues");
     if (!p) { view.innerHTML = `<a class="back" href="#">← All papers</a><p>Unknown paper ${esc(id)}.</p>`; return; }
     const segs = state.segments[p.id] || [];
     const pn = state.paperNotes[p.id] || {};
@@ -188,31 +211,41 @@
     const tiles = segs.map(([seg, auto, a, b]) => {
       const t = segType(p.id, seg, auto);
       const sn = state.segNotes[`${p.id}_${seg}`] || {};
+      const iss = issuesOf(sn);
+      const did = state.driveIds[`${p.id}_${pad3(seg)}.png`];
       let frame;
-      if ("se".includes(t)) {
-        const did = state.driveIds[`${p.id}_${pad3(seg)}.png`];
-        frame = did
-          ? `<img loading="lazy" alt="Slide ${seg}" src="${imageURL(did, C.THUMB_WIDTH)}" data-full="${imageURL(did)}" onerror="this.onerror=null;this.src='${fallbackURL(did, C.THUMB_WIDTH)}'">`
-          : `<span class="muted">image not on Drive yet</span>`;
-      } else {
+      if (did) {
+        frame = `<img loading="lazy" alt="Segment ${seg}" src="${imageURL(did, C.THUMB_WIDTH)}" data-full="${imageURL(did)}" onerror="this.onerror=null;this.src='${fallbackURL(did, C.THUMB_WIDTH)}'">`;
+      } else if ("vp".includes(auto)) {   // no still exported for video segments
         frame = `<a class="placeholder t-${t}" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;text-decoration:none"
           href="${videoAt(p, a)}" target="_blank" rel="noopener">${TYPE[t].label}</a>`;
+      } else {
+        frame = `<span class="muted">image not on Drive yet</span>`;
       }
       const ann = [
+        iss.length ? `<span class="issue-inline">issue: ${esc(iss.join(", "))}</span>` : "",
         sn.verified_type ? `verified: <b>${esc(sn.verified_type)}</b> (auto: ${TYPE[auto].name})` : "",
         sn.role ? `role: <b>${esc(sn.role)}</b>` : "",
         sn.note ? esc(sn.note) : "",
       ].filter(Boolean).join(" · ");
-      return `<div class="tile" data-seg="${seg}">
+      return `<div class="tile${iss.length ? " has-issue" : ""}" data-seg="${seg}">
         <div class="frame">${frame}</div>
         <div class="cap" title="${TYPE[t].label}"><span class="dot t-${t}"></span><span class="n">${seg}</span><span class="label">${TYPE[t].label}</span>
           <a class="t" href="${videoAt(p, a)}" target="_blank" rel="noopener">${mmss(a)}–${mmss(b)}</a></div>
         ${ann ? `<div class="ann">${ann}</div>` : ""}
       </div>`;
     }).join("");
-    const bar = segs.map(([seg, auto, a, b]) =>
-      `<span class="t-${segType(p.id, seg, auto)}" data-seg="${seg}" data-t="${a}" style="width:${(100 * (b - a)) / total}%" title="${seg} · ${mmss(a)}–${mmss(b)} · play from ${mmss(a)}"></span>`).join("");
+    let left = 0;
+    const issueTags = [];
+    const bar = segs.map(([seg, auto, a, b]) => {
+      const w = (100 * (b - a)) / total;
+      const iss = issuesOf(state.segNotes[`${p.id}_${seg}`]);
+      if (iss.length) issueTags.push(`<span class="issue-tag" data-seg="${seg}" data-t="${a}" style="left:${left}%" title="segment ${seg} · ${mmss(a)}">issue: ${esc(iss.join(", "))}</span>`);
+      left += w;
+      return `<span class="t-${segType(p.id, seg, auto)}${iss.length ? " has-issue" : ""}" data-seg="${seg}" data-t="${a}" style="width:${w}%" title="${seg} · ${TYPE[segType(p.id, seg, auto)].label} · ${mmss(a)}–${mmss(b)} · play from ${mmss(a)}"></span>`;
+    }).join("");
     const d = hasDemo(p);
+    const bb = blackBorder(p);
     view.innerHTML = `
       <a class="back" href="#">← All papers</a>
       <div class="paper-head">
@@ -226,17 +259,36 @@
           <span>content id ${p.id}</span>
           ${d.value === null ? "" : `<span>demo video: ${d.value ? "yes" : "no"} (${d.verified ? "verified" : "automatic"})</span>`}
           ${p.inset ? "<span>speaker inset</span>" : ""}
+          ${bb.value ? `<span class="tag" title="${bb.verified ? "verified" : `automatic${p.border_sides ? ": " + Object.entries(p.border_sides).map(([k, v]) => `${k} ${Math.round(v * 100)}%`).join(", ") : ""}`}">black border${bb.verified ? " ✓" : ""}</span>` : ""}
           <span>${checked(p) === "checked" ? "checked" : "to check"}${pn.annotator ? ` by ${esc(pn.annotator)}` : ""}</span>
         </div>
         ${pn.note ? `<div class="note">${esc(pn.note)}</div>` : ""}
       </div>
       ${segs.length ? `<div class="timeline">${bar}</div>
-        <div class="legend">${Object.entries(TYPE).map(([k, v]) => `<span><i class="t-${k}"></i>${v.label}</span>`).join("")}</div>
+        ${issueTags.length ? `<div class="issue-row">${issueTags.join("")}</div>` : ""}
+        <div class="legend">${Object.entries(TYPE).map(([k, v]) => `<span><i class="t-${k}"></i>${v.label}</span>`).join("")}
+          ${issueTags.length ? `<label class="issue-toggle"><input type="checkbox" id="only-issues"> Only segments with an issue (${issueTags.length})</label>` : ""}</div>
         <div class="grid">${tiles}</div>`
         : `<p class="muted">${p.downloaded ? "Not scanned yet." : "Video not downloaded yet."}</p>`}
       ${youtubeId(p.video) ? `<div class="player" id="player"><div id="yt-${p.id}"></div></div>` : ""}`;
+    layoutIssueTags();
     window.scrollTo(0, 0);
     mountPlayer(p);
+  }
+
+  // stack issue tags on rows so that they do not overlap
+  function layoutIssueTags() {
+    const row = $("#paper-view .issue-row");
+    if (!row) return;
+    const ends = [];
+    row.querySelectorAll(".issue-tag").forEach((tag) => {
+      const x = tag.offsetLeft, w = tag.offsetWidth + 6;
+      let r = ends.findIndex((e) => e <= x);
+      if (r === -1) { r = ends.length; ends.push(0); }
+      ends[r] = x + w;
+      tag.style.top = `${r * 18}px`;
+    });
+    row.style.height = `${Math.max(1, ends.length) * 18}px`;
   }
 
   // ---------- routing ----------
@@ -257,7 +309,7 @@
   document.addEventListener("click", (e) => {
     const tr = e.target.closest("tr[data-id]");
     if (tr) { location.hash = `#/paper/${tr.dataset.id}`; return; }
-    const bit = e.target.closest(".timeline span[data-t]");
+    const bit = e.target.closest(".timeline span[data-t], .issue-tag[data-t]");
     if (bit) { seek(Number(bit.dataset.t)); return; }
     const img = e.target.closest(".tile img");
     if (img) {
@@ -280,6 +332,10 @@
     const el = e.target.closest("#paper-view [data-seg]");
     if (el && !el.contains(e.relatedTarget)) highlight(el.dataset.seg, false);
   });
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "only-issues") $("#paper-view").classList.toggle("only-issues", e.target.checked);
+  });
+  window.addEventListener("resize", layoutIssueTags);
   $("#filters").addEventListener("input", renderList);
   $("#filters").addEventListener("reset", () => setTimeout(renderList));
   window.addEventListener("hashchange", route);

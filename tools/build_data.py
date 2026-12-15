@@ -9,6 +9,8 @@ Inputs (in the work folder):
     chi2021_videos/manifest.jsonl     download log (one record per downloaded video)
     scans/videos.csv                  one line per scanned video
     scans/segments.csv                one line per segment
+    scans/segment_labels.csv          automatic second-pass labels (partial_slide, duplicate, transition)
+    scans/video_flags.csv             automatic per-talk flags (black_border)
 """
 import argparse
 import csv
@@ -16,6 +18,7 @@ import json
 from pathlib import Path
 
 TYPES = {"slide": "s", "slide_embedded_video": "e", "full_frame_video": "v", "full_frame_speaker": "p"}
+LABELS = {"partial_slide": "a", "duplicate": "d", "transition": "t", "snapshot": "n"}
 
 
 def main():
@@ -43,6 +46,15 @@ def main():
         for r in csv.DictReader(open(work / "scans" / "segments.csv", encoding="utf-8")):
             segments.setdefault(r["content_id"], []).append(
                 [int(r["segment"]), TYPES[r["type"]], float(r["start_s"]), float(r["end_s"])])
+    labels_csv = work / "scans" / "segment_labels.csv"
+    if labels_csv.exists():
+        labels = {(r["content_id"], int(r["segment"])): LABELS[r["label"]] for r in csv.DictReader(open(labels_csv, encoding="utf-8"))}
+        for cid, segs in segments.items():
+            for s in segs:
+                s[1] = labels.get((cid, s[0]), s[1])
+    flags = {}
+    if (work / "scans" / "video_flags.csv").exists():
+        flags = {r["content_id"]: r for r in csv.DictReader(open(work / "scans" / "video_flags.csv", encoding="utf-8"))}
 
     rows = []
     for p in papers:
@@ -62,6 +74,8 @@ def main():
             "n": ({k: int(s[f"n_{t}"]) for t, k in TYPES.items()} if s else None),
             "excluded": (float(s["share_excluded"]) if s and s["share_excluded"] != "" else None),
             "inset": bool(s and s["inset_xywh_320x180"]),
+            "black_border": (flags[cid]["black_border"] == "1") if cid in flags else None,
+            "border_sides": (json.loads(flags[cid]["border_sides"]) if cid in flags and flags[cid]["border_sides"] else None),
         })
     (out / "papers.json").write_text(json.dumps(rows, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (out / "segments.json").write_text(json.dumps(segments, separators=(",", ":")), encoding="utf-8")
