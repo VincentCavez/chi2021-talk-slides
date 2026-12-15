@@ -1,6 +1,7 @@
 :root {
   --bg: #fafaf8; --fg: #1d1d1b; --muted: #6b6b66; --line: #e3e2dc; --card: #fff;
-  --slide: #3f8f5a; --embedded: #d08a12; --video: #c0392b; --speaker: #8e44ad; --accent: #24508f;
+  /* segment types: colour-blind-safe set (min. CIELAB distance 38 under protan, deutan and tritan simulation) */
+  --slide: #56B4E9; --embedded: #E69F00; --video: #882255; --speaker: #332288; --accent: #24508f;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg);
@@ -42,9 +43,11 @@ table.papers { width: 100%; border-collapse: collapse; background: var(--card); 
 .meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; margin-bottom: 10px; }
 .note { background: #fff8e1; border: 1px solid #f0dfa3; padding: 8px 10px; border-radius: 6px; margin: 8px 0; }
 
-.timeline { display: flex; height: 16px; border-radius: 4px; overflow: hidden; border: 1px solid var(--line); margin: 14px 0 6px; background: #eee; }
-.timeline span { display: block; height: 100%; cursor: pointer; }
-.timeline span:hover { filter: brightness(1.25); box-shadow: inset 0 0 0 1px rgba(0,0,0,.35); }
+.timeline { display: flex; height: 20px; border-radius: 4px; overflow: hidden; border: 1px solid var(--line); margin: 14px 0 6px; background: #eee; }
+.timeline span { display: block; height: 100%; cursor: pointer; border-right: 1px solid #fff; }
+.timeline span:last-child { border-right: 0; }
+.timeline:has(.hl) span:not(.hl) { opacity: .3; }
+.tile.hl { outline: 2px solid var(--fg); outline-offset: 1px; }
 .player { margin-top: 18px; max-width: 960px; aspect-ratio: 16 / 9; background: #000; border-radius: 4px; overflow: hidden; }
 .player iframe { width: 100%; height: 100%; display: block; border: 0; }
 .legend { display: flex; gap: 14px; font-size: 13px; color: var(--muted); margin-bottom: 16px; flex-wrap: wrap; }

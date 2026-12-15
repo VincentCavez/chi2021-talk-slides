@@ -201,7 +201,7 @@
         sn.role ? `role: <b>${esc(sn.role)}</b>` : "",
         sn.note ? esc(sn.note) : "",
       ].filter(Boolean).join(" · ");
-      return `<div class="tile">
+      return `<div class="tile" data-seg="${seg}">
         <div class="frame">${frame}</div>
         <div class="cap" title="${TYPE[t].label}"><span class="dot t-${t}"></span><span class="n">${seg}</span><span class="label">${TYPE[t].label}</span>
           <a class="t" href="${videoAt(p, a)}" target="_blank" rel="noopener">${mmss(a)}–${mmss(b)}</a></div>
@@ -209,7 +209,7 @@
       </div>`;
     }).join("");
     const bar = segs.map(([seg, auto, a, b]) =>
-      `<span class="t-${segType(p.id, seg, auto)}" data-t="${a}" style="width:${(100 * (b - a)) / total}%" title="${seg} · ${mmss(a)}–${mmss(b)} · play from ${mmss(a)}"></span>`).join("");
+      `<span class="t-${segType(p.id, seg, auto)}" data-seg="${seg}" data-t="${a}" style="width:${(100 * (b - a)) / total}%" title="${seg} · ${mmss(a)}–${mmss(b)} · play from ${mmss(a)}"></span>`).join("");
     const d = hasDemo(p);
     view.innerHTML = `
       <a class="back" href="#">← All papers</a>
@@ -265,6 +265,18 @@
       box.addEventListener("click", () => box.remove());
       document.body.append(box);
     }
+  });
+  // hovering a tile highlights its timeline segment, and the reverse
+  function highlight(seg, on) {
+    document.querySelectorAll(`#paper-view [data-seg="${seg}"]`).forEach((el) => el.classList.toggle("hl", on));
+  }
+  document.addEventListener("mouseover", (e) => {
+    const el = e.target.closest("#paper-view [data-seg]");
+    if (el) highlight(el.dataset.seg, true);
+  });
+  document.addEventListener("mouseout", (e) => {
+    const el = e.target.closest("#paper-view [data-seg]");
+    if (el && !el.contains(e.relatedTarget)) highlight(el.dataset.seg, false);
   });
   $("#filters").addEventListener("input", renderList);
   $("#filters").addEventListener("reset", () => setTimeout(renderList));
