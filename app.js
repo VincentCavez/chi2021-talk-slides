@@ -139,6 +139,43 @@
   function fallbackURL(id, w = C.IMAGE_WIDTH) { return `https://drive.google.com/thumbnail?id=${id}&sz=w${w}`; }
   function videoAt(p, t) { return `${p.video}${p.video.includes("?") ? "&" : "?"}t=${Math.floor(t)}s`; }
 
+  // ---------- embedded YouTube player ----------
+  let ytApi = null, player = null, pendingSeek = null;
+  function loadYouTubeAPI() {
+    if (!ytApi) ytApi = new Promise((resolve) => {
+      window.onYouTubeIframeAPIReady = resolve;
+      const s = document.createElement("script");
+      s.src = "https://www.youtube.com/iframe_api";
+      document.head.append(s);
+    });
+    return ytApi;
+  }
+  function youtubeId(url) { const m = (url || "").match(/(?:[?&]v=|youtu\.be\/|embed\/)([\w-]{11})/); return m ? m[1] : null; }
+  function destroyPlayer() {
+    try { if (player && player.destroy) player.destroy(); } catch (err) { /* iframe already removed */ }
+    player = null; pendingSeek = null;
+  }
+  function mountPlayer(p) {
+    destroyPlayer();
+    const vid = youtubeId(p.video);
+    if (!vid) return;
+    loadYouTubeAPI().then(() => {
+      const el = document.getElementById(`yt-${p.id}`);
+      if (!el) return;   // the reader has left this paper
+      player = new YT.Player(el, {
+        videoId: vid,
+        playerVars: { rel: 0, playsinline: 1 },
+        events: { onReady: () => { if (pendingSeek !== null) { seek(pendingSeek); pendingSeek = null; } } },
+      });
+    });
+  }
+  function seek(t) {
+    const box = $("#player");
+    if (box) box.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (player && player.seekTo) { player.seekTo(t, true); player.playVideo(); }
+    else pendingSeek = t;
+  }
+
   function renderPaper(id) {
     const p = state.papers.find((x) => x.id === id);
     const view = $("#paper-view");
@@ -172,7 +209,7 @@
       </div>`;
     }).join("");
     const bar = segs.map(([seg, auto, a, b]) =>
-      `<span class="t-${segType(p.id, seg, auto)}" style="width:${(100 * (b - a)) / total}%" title="${seg} · ${mmss(a)}–${mmss(b)}"></span>`).join("");
+      `<span class="t-${segType(p.id, seg, auto)}" data-t="${a}" style="width:${(100 * (b - a)) / total}%" title="${seg} · ${mmss(a)}–${mmss(b)} · play from ${mmss(a)}"></span>`).join("");
     const d = hasDemo(p);
     view.innerHTML = `
       <a class="back" href="#">← All papers</a>
@@ -194,8 +231,10 @@
       ${segs.length ? `<div class="timeline">${bar}</div>
         <div class="legend">${Object.entries(TYPE).map(([k, v]) => `<span><i class="t-${k}"></i>${v.label}</span>`).join("")}</div>
         <div class="grid">${tiles}</div>`
-        : `<p class="muted">${p.downloaded ? "Not scanned yet." : "Video not downloaded yet."}</p>`}`;
+        : `<p class="muted">${p.downloaded ? "Not scanned yet." : "Video not downloaded yet."}</p>`}
+      ${youtubeId(p.video) ? `<div class="player" id="player"><div id="yt-${p.id}"></div></div>` : ""}`;
     window.scrollTo(0, 0);
+    mountPlayer(p);
   }
 
   // ---------- routing ----------
@@ -203,7 +242,8 @@
     const m = location.hash.match(/^#\/paper\/(\d+)/);
     $("#list-view").hidden = !!m;
     $("#paper-view").hidden = !m;
-    if (m) renderPaper(m[1]); else renderList();
+    if (m) renderPaper(m[1]);
+    else { destroyPlayer(); $("#paper-view").innerHTML = ""; renderList(); }
   }
 
   function summary() {
@@ -215,6 +255,8 @@
   document.addEventListener("click", (e) => {
     const tr = e.target.closest("tr[data-id]");
     if (tr) { location.hash = `#/paper/${tr.dataset.id}`; return; }
+    const bit = e.target.closest(".timeline span[data-t]");
+    if (bit) { seek(Number(bit.dataset.t)); return; }
     const img = e.target.closest(".tile img");
     if (img) {
       const box = document.createElement("div");
